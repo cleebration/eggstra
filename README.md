@@ -18,6 +18,16 @@ npm run preview  # Build lokal ansehen
 - `index.html` – reiner Vite-Einstieg (kein Inhalt/CSS).
 - `vercel.json` – SPA-Fallback; statische Dateien werden zuvor direkt ausgeliefert.
 
+## Spiele (/spiele)
+- `/spiele` Übersicht · `/spiele/eggon` Mein Eggon (Tamagotchi) · `/spiele/memory` · `/spiele/rette-eggon` ·
+  `/spiele/rhythmus` · `/spiele/faules-ei` (+ `/druck` = Druckbogen 63 × 88 mm).
+- Code in `src/spiele/`, Figuren in `src/components/Eggon.jsx` und `Speggi.jsx`.
+- Egg-Wörter und Song-Einstellung in `src/data.js` (`eggwoerter`, `song`).
+- Eigener Song: Datei als `public/song.mp3` hochladen, in `data.js` `song.src: '/song.mp3'` + `bpm` setzen.
+- Offline: `vite.config.js` erzeugt beim Build `dist/sw.js` aus `sw-vorlage.js` (Service Worker);
+  `public/manifest.webmanifest` macht die Seite installierbar („Zum Home-Bildschirm“).
+- Spielstände liegen nur im Browser (localStorage), kein Server, keine Cookies.
+
 ## Shop scharf schalten
 In `src/data.js` unter `shop`:
 - `live: false` → „kommt bald"-Vorschau ohne Verkauf (nicht-gewerblich).

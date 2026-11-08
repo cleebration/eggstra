@@ -21,6 +21,33 @@ export const sprueche = [
   { t: 'Respeggt fürs Frühstück.', w: 'Respekt' },
 ]
 
+// Egg-Wörter für die Spiele (Memory „Wörter“, Faules Ei, Eggon-Sprechblasen).
+// ei = Wortspiel, wort = Auflösung, ic = Bildchen für Karten.
+export const eggwoerter = [
+  { ei: 'Eggszellent', wort: 'exzellent', ic: '🌟' },
+  { ei: 'Leggeres', wort: 'lecker', ic: '😋' },
+  { ei: 'Perfeggt', wort: 'perfekt', ic: '👌' },
+  { ei: 'Spegg', wort: 'Speck', ic: '🥓' },
+  { ei: 'Eggspresso', wort: 'Espresso', ic: '☕' },
+  { ei: 'Eggsakt', wort: 'exakt', ic: '🎯' },
+  { ei: 'Eggsemplar', wort: 'Exemplar', ic: '🔍' },
+  { ei: 'Eggstrem', wort: 'extrem', ic: '🚀' },
+  { ei: 'Eggstrawurst', wort: 'Extrawurst', ic: '🌭' },
+  { ei: 'Eggsperte', wort: 'Experte', ic: '🎓' },
+  { ei: 'Respeggt', wort: 'Respekt', ic: '🙌' },
+]
+
+// Song für das Rhythmus-Spiel.
+//  - src: null  -> eingebauter Frühstücks-Beat (funktioniert sofort, auch offline)
+//  - src: '/song.mp3' -> deinen Song als public/song.mp3 hochladen und hier eintragen;
+//    bpm = Tempo des Songs, offset = Sekunden bis zum ersten Schlag.
+export const song = {
+  src: null,
+  title: 'Frühstücks-Beat',
+  bpm: 96,
+  offset: 0,
+}
+
 // Shop-Schalter:
 //  - live: false  -> "kommt bald"-Vorschau ohne Verkauf (aktueller, nicht-gewerblicher Zustand)
 //  - live: true   -> Button zum Spreadshop (NUR setzen, wenn Verkauf rechtlich geklärt ist;
