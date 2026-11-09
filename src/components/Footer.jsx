@@ -13,6 +13,7 @@ export default function Footer() {
           <a href="/impressum.html">Impressum</a>
           <a href="/datenschutz.html">Datenschutz</a>
         </div>
+        <p className="lied-zur-seite"><a href="https://cleebration.com/musik/seit-vierzig-jahren#eggstra-zum-fruehstueck">♪ Das Lied zur Seite: „Eggstra zum Frühstück“ – auf der CD „Seit vierzig Jahren“</a></p>
         <p className="copyright">© {year} eggstra · ein Projekt von cleebration · eggstra.at</p>
       </div>
     </footer>

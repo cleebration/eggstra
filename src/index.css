@@ -102,6 +102,8 @@ footer{padding:40px 0;text-align:center;color:var(--ink-soft);font-size:.9rem}
 .footer-links{margin-top:14px;display:flex;gap:22px;justify-content:center;flex-wrap:wrap}
 .footer-links a{color:var(--ink-soft);text-decoration:none;font-weight:600;font-size:.88rem;border-bottom:1px solid transparent;transition:border-color .15s ease}
 .footer-links a:hover{border-color:var(--ink-soft)}
+.lied-zur-seite{margin-top:12px}
+.lied-zur-seite a{color:var(--ink-soft);text-decoration:none;font-weight:600;font-size:.88rem;border-bottom:1px dotted var(--ink-soft)}
 .copyright{margin-top:16px;font-size:.82rem;opacity:.75}
 
 @media(prefers-reduced-motion:reduce){
