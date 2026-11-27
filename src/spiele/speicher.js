@@ -16,10 +16,11 @@ export function schreib(key, value) {
   }
 }
 
-export function mischen(arr) {
+// rnd: optionaler Zufallsgenerator (Tagesaufgabe = fester Seed), sonst Math.random
+export function mischen(arr, rnd = Math.random) {
   const a = arr.slice()
   for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
+    const j = Math.floor(rnd() * (i + 1))
     ;[a[i], a[j]] = [a[j], a[i]]
   }
   return a

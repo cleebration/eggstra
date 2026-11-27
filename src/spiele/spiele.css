@@ -146,3 +146,22 @@
 @media(prefers-reduced-motion:reduce){
   .hub-figuren .eggon,.tama-figur .eggon{animation:none}
 }
+
+/* Ausbaustufe 446: Tagesaufgabe, Statistik, Teilen, Sprache, Fußzeile */
+.kopf-rechts{display:flex;gap:8px;align-items:center}
+.sprach-knopf{background:var(--shell);border:1px solid var(--line);border-radius:999px;height:42px;min-width:42px;padding:0 12px;font-family:"Fredoka";font-weight:600;font-size:.92rem;cursor:pointer;color:var(--ink)}
+.tages-zeile{background:var(--shell);border:1px solid var(--line);border-radius:20px;padding:14px 18px;margin:18px auto 0;max-width:640px}
+.tz-text{color:var(--ink-soft);font-size:.95rem;margin-bottom:8px}
+.tz-text strong{color:var(--ink);font-family:"Fredoka";font-weight:500}
+.tz-meldung{font-family:"Fredoka";font-weight:500;color:var(--yolk-rim);margin-bottom:8px}
+.tz-knoepfe{display:flex;flex-wrap:wrap;gap:10px}
+.tz-knopf{padding:9px 18px;font-size:.95rem}
+.tz-knopf:disabled{opacity:.5;cursor:default;transform:none}
+.tz-hinweis{margin-top:8px;font-size:.9rem;color:var(--ink-soft);white-space:pre-line;overflow-wrap:anywhere}
+.tz-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.tz-stats div{background:var(--plate);border-radius:14px;padding:8px 6px;text-align:center}
+.tz-stats dt{font-size:.75rem;color:var(--ink-soft);line-height:1.2}
+.tz-stats dd{font-family:"Fredoka";font-weight:600;font-size:1.3rem}
+.sp-fuss{font-size:.8rem;text-align:center;color:var(--ink-soft);margin:22px 0 0;line-height:1.7}
+.sp-fuss a{color:inherit}
+.hub-tag{display:block;font-size:.82rem;font-weight:700;color:var(--tag);margin:-6px 0 12px}

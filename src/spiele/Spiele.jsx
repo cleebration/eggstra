@@ -11,6 +11,7 @@ export const spieleListe = [
   },
   {
     href: '/spiele/memory',
+    tag: true,
     titel: 'Eggon-Memory',
     text: 'Finde die Paare – mit Frühstücksbildern oder mit Egg-Wörtern und ihrer Auflösung.',
     ab: 'ab 3',
@@ -18,6 +19,7 @@ export const spieleListe = [
   },
   {
     href: '/spiele/rette-eggon',
+    tag: true,
     titel: 'Rette Eggon!',
     text: 'Eggon kullert über den Frühstückstisch. Spring über Toast und Tassen, Speggi beschützt dich.',
     ab: 'ab 5',
@@ -25,6 +27,7 @@ export const spieleListe = [
   },
   {
     href: '/spiele/rhythmus',
+    tag: true,
     titel: 'Eier-Rhythmus',
     text: 'Tipp im Takt, wenn das Ei unten ankommt – sonst knackt die Schale.',
     ab: 'ab 6',
@@ -62,6 +65,7 @@ export default function Spiele() {
               <span className="hub-ab">{s.ab}</span>
               <h2>{s.titel}</h2>
               <p>{s.text}</p>
+              {s.tag && <span className="hub-tag">★ Jeden Tag eine neue Aufgabe – für alle gleich</span>}
               <span className="hub-los">Spielen →</span>
             </a>
           ))}

@@ -2,6 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import SpielRahmen from './SpielRahmen.jsx'
 import { lies, schreib } from './speicher.js'
 import { klang } from './klang.js'
+import { TXT, heuteWien, tagesZufall, runnerZiel, recordDaily } from './tag.js'
+import { useSprache, ModusWahl, TagesZeile, SpielFuss } from './Tagesaufgabe.jsx'
+
+const STATS_KEY = 'eggstra-runner-tag'
 
 const W = 800
 const H = 320
@@ -16,8 +20,10 @@ const HINDERNISSE = [
   { typ: 'salz', w: 24, h: 58 },
 ]
 
-function neuerZustand() {
+// rnd: Zufall für die Strecke – Tagesaufgabe = Seed des Tages (gleiche Strecke für alle), sonst Math.random
+function neuerZustand(rnd = Math.random) {
   return {
+    rnd,
     y: 0, // Höhe über Boden (negativ = oben)
     vy: 0,
     tempo: 330,
@@ -147,6 +153,32 @@ export default function Runner() {
   const phaseRef = useRef('bereit')
   const [punkte, setPunkte] = useState(0)
   const [rekord, setRekord] = useState(() => lies('eggstra-runner-rekord', 0))
+  const [L, umschalten] = useSprache()
+  const T = TXT[L]
+  const R = T.runner
+  const [taeglich, setTaeglich] = useState(true)
+  const taeglichRef = useRef(true)
+  const [meldung, setMeldung] = useState(null)
+  const [version, setVersion] = useState(0)
+
+  function wahl(tag) {
+    taeglichRef.current = tag
+    setTaeglich(tag)
+    setMeldung(null)
+    zustand.current = neuerZustand()
+    setPunkte(0)
+    setP('bereit')
+  }
+
+  function tagesErgebnis(p) {
+    if (!taeglichRef.current) return
+    const day = heuteWien()
+    const ziel = runnerZiel(day)
+    const { st, zielNeu } = recordDaily(lies(STATS_KEY, null), day, p, p >= ziel)
+    schreib(STATS_KEY, st)
+    setMeldung(zielNeu ? { art: 'geschafft' } : p < ziel ? { art: 'knapp', n: ziel - p } : null)
+    setVersion((v) => v + 1)
+  }
 
   function setP(p) {
     phaseRef.current = p
@@ -154,7 +186,8 @@ export default function Runner() {
   }
 
   function start() {
-    zustand.current = neuerZustand()
+    zustand.current = neuerZustand(taeglichRef.current ? tagesZufall('runner', heuteWien()) : Math.random)
+    setMeldung(null)
     setPunkte(0)
     setP('laeuft')
   }
@@ -217,17 +250,17 @@ export default function Runner() {
 
         z.naechstes -= dt
         if (z.naechstes <= 0) {
-          if (Math.random() < 0.14 && !z.schild) {
+          if (z.rnd() < 0.14 && !z.schild) {
             z.dinge.push({ typ: 'speggi', x: W + 20, y: BODEN - 170, w: 26, h: 46, wackel: 0 })
           } else {
-            const h = HINDERNISSE[Math.floor(Math.random() * HINDERNISSE.length)]
+            const h = HINDERNISSE[Math.floor(z.rnd() * HINDERNISSE.length)]
             z.dinge.push({ ...h, x: W + 20 })
-            if (z.zeit > 25 && Math.random() < 0.25) {
-              const h2 = HINDERNISSE[Math.floor(Math.random() * 2)]
+            if (z.zeit > 25 && z.rnd() < 0.25) {
+              const h2 = HINDERNISSE[Math.floor(z.rnd() * 2)]
               z.dinge.push({ ...h2, x: W + 20 + h.w + 8 })
             }
           }
-          const luecke = 0.95 + Math.random() * 0.9
+          const luecke = 0.95 + z.rnd() * 0.9
           z.naechstes = Math.max(0.6, luecke * (420 / z.tempo) * 1.4)
         }
 
@@ -255,6 +288,7 @@ export default function Runner() {
             klang.knack()
             setP('aus')
             const p = Math.floor(z.punkte)
+            tagesErgebnis(p)
             setRekord((r) => {
               if (p > r) {
                 schreib('eggstra-runner-rekord', p)
@@ -302,10 +336,11 @@ export default function Runner() {
   }, [])
 
   return (
-    <SpielRahmen titel="Rette Eggon!" untertitel="Tippen, Klicken oder Leertaste = springen. Speggi gibt dir einen Schutzschild.">
+    <SpielRahmen titel={R.titel} untertitel={R.unter} L={L} onSprache={umschalten}>
       <div className="leiste">
-        <span className="zaehler" data-testid="punkte">Punkte: {punkte}</span>
-        <span className="zaehler">Rekord: {rekord}</span>
+        <ModusWahl L={L} taeglich={taeglich} onWahl={wahl} />
+        <span className="zaehler" data-testid="punkte">{R.punkte}: {punkte}</span>
+        <span className="zaehler">{T.rekord}: {rekord}</span>
       </div>
       <div
         className="leinwand-rahmen"
@@ -315,18 +350,18 @@ export default function Runner() {
         }}
         role="button"
         tabIndex={0}
-        aria-label="Spielfeld – tippen zum Springen"
+        aria-label={R.feld}
       >
         <canvas ref={canvasRef} className="leinwand" style={{ aspectRatio: `${W} / ${H}` }} />
         {phase !== 'laeuft' && (
           <div className="overlay">
             {phase === 'aus' ? (
               <>
-                <h2>Eggon ist gekullert!</h2>
-                <p>{punkte} Punkte{punkte >= rekord && punkte > 0 ? ' – neuer Rekord!' : ''}</p>
+                <h2>{R.aus}</h2>
+                <p>{R.ergebnis(punkte, punkte >= rekord && punkte > 0)}</p>
               </>
             ) : (
-              <h2>Bereit zum Kullern?</h2>
+              <h2>{R.bereit}</h2>
             )}
             <button
               type="button"
@@ -334,11 +369,22 @@ export default function Runner() {
               onPointerDown={(e) => e.stopPropagation()}
               onClick={start}
             >
-              {phase === 'aus' ? 'Nochmal' : 'Los geht’s'}
+              {phase === 'aus' ? R.nochmal : R.los}
             </button>
           </div>
         )}
       </div>
+      {taeglich && (
+        <TagesZeile
+          L={L}
+          spiel="runner"
+          statsKey={STATS_KEY}
+          aufgabe={R.aufgabe(runnerZiel(heuteWien()))}
+          meldung={meldung && (meldung.art === 'knapp' ? R.knapp(meldung.n) : T.geschafft)}
+          version={version}
+        />
+      )}
+      <SpielFuss L={L} />
     </SpielRahmen>
   )
 }

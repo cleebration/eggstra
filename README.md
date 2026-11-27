@@ -26,7 +26,11 @@ npm run preview  # Build lokal ansehen
 - Eigener Song: Datei als `public/song.mp3` hochladen, in `data.js` `song.src: '/song.mp3'` + `bpm` setzen.
 - Offline: `vite.config.js` erzeugt beim Build `dist/sw.js` aus `sw-vorlage.js` (Service Worker);
   `public/manifest.webmanifest` macht die Seite installierbar („Zum Home-Bildschirm“).
-- Spielstände liegen nur im Browser (localStorage), kein Server, keine Cookies.
+- Spielstände liegen nur im Browser (localStorage), kein Server.
+- Ausbaustufe (Auftrag 446) für Memory, Rette Eggon, Eier-Rhythmus: Tagesaufgabe für alle gleich
+  (Seed aus dem Datum, Tageswechsel Mitternacht Wiener Zeit), Serie/Statistik (localStorage `eggstra-*-tag`),
+  Teilen-Text, DE/EN (Cookie `cleeb_lang`, Knopf im Spielkopf), Fußzeile. Logik in `src/spiele/tag.js`,
+  Bausteine in `src/spiele/Tagesaufgabe.jsx`. Tests: `npm test` (node --test, ohne Abhängigkeiten).
 
 ## Shop scharf schalten
 In `src/data.js` unter `shop`:
@@ -36,4 +40,5 @@ In `src/data.js` unter `shop`:
   Impressum auf gewerblich umgestellt werden (Gewerbe/GISA/ggf. UID, EU-OS-Plattform).
 
 ## Sprache
-Nur Deutsch – der Wortwitz funktioniert nur hier.
+Seite auf Deutsch – der Wortwitz funktioniert nur hier. Die drei Spiele mit Tagesaufgabe lassen sich
+zusätzlich auf Englisch bedienen (Egg-Wörter bleiben deutsch).

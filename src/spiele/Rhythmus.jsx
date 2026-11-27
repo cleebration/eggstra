@@ -4,6 +4,10 @@ import Eggon from '../components/Eggon.jsx'
 import { song } from '../data.js'
 import { audio, istStumm, klang } from './klang.js'
 import { lies, schreib } from './speicher.js'
+import { TXT, heuteWien, tagesZufall, rhythmusZiel, recordDaily } from './tag.js'
+import { useSprache, ModusWahl, TagesZeile, SpielFuss } from './Tagesaufgabe.jsx'
+
+const STATS_KEY = 'eggstra-rhythmus-tag'
 
 const W = 360
 const H = 480
@@ -14,22 +18,24 @@ const GUT = 0.18
 const TAKTE = 48
 const BASS = [98, 98, 131, 110, 87, 87, 110, 131]
 
-function noten(bpm) {
+// rnd: Zufall für die Notenfolge – Tagesaufgabe = Seed des Tages (gleicher Takt für alle), sonst Math.random
+function noten(bpm, rnd = Math.random) {
   const b = 60 / bpm
   const n = []
   for (let i = 4; i < TAKTE; i++) {
     const dichte = i < 16 ? 0.55 : i < 32 ? 0.75 : 0.9
-    if (Math.random() < dichte) n.push({ t: i * b, status: null })
-    if (i >= 24 && Math.random() < 0.22) n.push({ t: (i + 0.5) * b, status: null })
+    if (rnd() < dichte) n.push({ t: i * b, status: null })
+    if (i >= 24 && rnd() < 0.22) n.push({ t: (i + 0.5) * b, status: null })
   }
   return n
 }
 
+// liefert den Text-Schlüssel (b90/b70/b40/b0) in TXT[L].rhythmus
 function bewertung(prozent) {
-  if (prozent >= 90) return 'Eggszellent!'
-  if (prozent >= 70) return 'Perfeggt im Takt!'
-  if (prozent >= 40) return 'Leggere Leistung!'
-  return 'Nochmal üben – Eggon glaubt an dich!'
+  if (prozent >= 90) return 'b90'
+  if (prozent >= 70) return 'b70'
+  if (prozent >= 40) return 'b40'
+  return 'b0'
 }
 
 export default function Rhythmus() {
@@ -41,6 +47,33 @@ export default function Rhythmus() {
   const [rekord, setRekord] = useState(() => lies('eggstra-rhythmus-rekord', 0))
   const spiel = useRef(null)
   const audioEl = useRef(null)
+  const [L, umschalten] = useSprache()
+  const LRef = useRef(L)
+  LRef.current = L
+  const T = TXT[L]
+  const R = T.rhythmus
+  const [taeglich, setTaeglich] = useState(true)
+  const [meldung, setMeldung] = useState(null)
+  const [version, setVersion] = useState(0)
+
+  function wahl(tag) {
+    stop()
+    spiel.current = null
+    setTaeglich(tag)
+    setMeldung(null)
+    setErgebnis(null)
+    setStand({ punkte: 0, knacks: 0, serie: 0 })
+    setP('bereit')
+  }
+
+  function tagesErgebnis(s, prozent) {
+    if (!s.tag) return
+    const ziel = rhythmusZiel(s.tag)
+    const { st, zielNeu } = recordDaily(lies(STATS_KEY, null), s.tag, prozent, prozent >= ziel)
+    schreib(STATS_KEY, st)
+    setMeldung(zielNeu ? { art: 'geschafft' } : prozent < ziel ? { art: 'knapp', n: ziel - prozent } : null)
+    setVersion((v) => v + 1)
+  }
 
   function setP(p) {
     phaseRef.current = p
@@ -64,7 +97,8 @@ export default function Rhythmus() {
   function start() {
     stop()
     const bpm = song.bpm || 96
-    const s = { bpm, noten: noten(bpm), punkte: 0, knacks: 0, serie: 0, treffer: 0, effekte: [], geplant: 0 }
+    const tag = taeglich ? heuteWien() : null
+    const s = { bpm, tag, noten: noten(bpm, tag ? tagesZufall('rhythmus', tag) : Math.random), punkte: 0, knacks: 0, serie: 0, treffer: 0, effekte: [], geplant: 0 }
     if (song.src) {
       if (!audioEl.current) audioEl.current = new Audio(song.src)
       audioEl.current.currentTime = 0
@@ -100,6 +134,7 @@ export default function Rhythmus() {
     spiel.current = s
     setStand({ punkte: 0, knacks: 0, serie: 0 })
     setErgebnis(null)
+    setMeldung(null)
     setP('laeuft')
   }
 
@@ -119,12 +154,12 @@ export default function Rhythmus() {
       beste.status = 'perfekt'
       s.serie++
       s.punkte += 100 + Math.min(s.serie, 20) * 5
-      s.effekte.push({ text: 'Perfeggt!', t })
+      s.effekte.push({ text: TXT[LRef.current].rhythmus.perfekt, t })
     } else {
       beste.status = 'gut'
       s.serie++
       s.punkte += 50
-      s.effekte.push({ text: 'Gut!', t })
+      s.effekte.push({ text: TXT[LRef.current].rhythmus.gut, t })
     }
     s.treffer++
     if (s.modus !== 'ctx') klang.plopp()
@@ -244,6 +279,7 @@ export default function Rhythmus() {
           stop()
           const prozent = s.noten.length ? Math.round((s.treffer / s.noten.length) * 100) : 0
           setErgebnis({ punkte: s.punkte, prozent, text: bewertung(prozent) })
+          tagesErgebnis(s, prozent)
           setRekord((r) => {
             if (s.punkte > r) {
               schreib('eggstra-rhythmus-rekord', s.punkte)
@@ -262,15 +298,13 @@ export default function Rhythmus() {
   }, [])
 
   return (
-    <SpielRahmen
-      titel="Eier-Rhythmus"
-      untertitel={`Tippe genau dann, wenn das Ei im Eierbecher landet. Musik: ${song.title}.`}
-    >
+    <SpielRahmen titel={R.titel} untertitel={R.unter(song.title)} L={L} onSprache={umschalten}>
       <div className="leiste">
-        <span className="zaehler" data-testid="rh-punkte">Punkte: {stand.punkte}</span>
-        <span className="zaehler">Serie: {stand.serie}</span>
-        <span className="zaehler">Geknackt: {stand.knacks}</span>
-        <span className="zaehler">Rekord: {rekord}</span>
+        <ModusWahl L={L} taeglich={taeglich} onWahl={wahl} />
+        <span className="zaehler" data-testid="rh-punkte">{R.punkte}: {stand.punkte}</span>
+        <span className="zaehler">{R.serieL}: {stand.serie}</span>
+        <span className="zaehler">{R.geknackt}: {stand.knacks}</span>
+        <span className="zaehler">{T.rekord}: {rekord}</span>
       </div>
       <div
         className="leinwand-rahmen rhythmus"
@@ -280,7 +314,7 @@ export default function Rhythmus() {
         }}
         role="button"
         tabIndex={0}
-        aria-label="Taktfläche – im Takt tippen"
+        aria-label={R.feld}
       >
         <canvas ref={canvasRef} className="leinwand" style={{ aspectRatio: `${W} / ${H}` }} />
         {phase !== 'laeuft' && (
@@ -288,13 +322,13 @@ export default function Rhythmus() {
             {ergebnis ? (
               <>
                 <Eggon size={70} mood={ergebnis.prozent >= 40 ? 'froh' : 'traurig'} />
-                <h2>{ergebnis.text}</h2>
-                <p>{ergebnis.punkte} Punkte · {ergebnis.prozent} % getroffen</p>
+                <h2>{R[ergebnis.text]}</h2>
+                <p>{R.ergebnis(ergebnis.punkte, ergebnis.prozent)}</p>
               </>
             ) : (
               <>
-                <h2>Bereit für den Takt?</h2>
-                <p>Ton an! Tippen oder Leertaste.</p>
+                <h2>{R.bereit}</h2>
+                <p>{R.tonHinweis}</p>
               </>
             )}
             <button
@@ -303,11 +337,22 @@ export default function Rhythmus() {
               onPointerDown={(e) => e.stopPropagation()}
               onClick={start}
             >
-              {ergebnis ? 'Nochmal' : 'Start'}
+              {ergebnis ? R.nochmal : R.start}
             </button>
           </div>
         )}
       </div>
+      {taeglich && (
+        <TagesZeile
+          L={L}
+          spiel="rhythmus"
+          statsKey={STATS_KEY}
+          aufgabe={R.aufgabe(rhythmusZiel(heuteWien()))}
+          meldung={meldung && (meldung.art === 'knapp' ? R.knapp(meldung.n) : T.geschafft)}
+          version={version}
+        />
+      )}
+      <SpielFuss L={L} />
     </SpielRahmen>
   )
 }
