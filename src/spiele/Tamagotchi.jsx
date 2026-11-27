@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import SpielRahmen from './SpielRahmen.jsx'
 import Eggon from '../components/Eggon.jsx'
 import { eggwoerter, sprueche } from '../data.js'
 import { lies, schreib } from './speicher.js'
 import { klang } from './klang.js'
+import { TagRahmen, StatistikBox, TeilenKnopf } from './Tagwerk.jsx'
+import { wienDatum, datumAnzeige, aktuelleSerie, spracheImBrowser, liesSicher, schreibSicher } from './tagwerk.js'
+import { TAG_KEY, T, tagesWunsch, aufHeute, zaehle, fortschritt, teilText } from './eggonTag.js'
 
 const KEY = 'eggstra-mein-eggon-v1'
 const STUNDE = 3600 * 1000
@@ -47,12 +49,12 @@ function stimmung(e) {
   return 'froh'
 }
 
-function wunsch(e) {
-  if (e.schlaeft) return 'Pssst … ' + e.name + ' träumt von Frühstück.'
-  if (e.satt < 25) return 'Ich hab sooo Hunger! Gibt’s Spegg?'
-  if (e.energie < 20) return 'Ich bin müde … Zeit fürs Eierbett.'
-  if (e.sauber < 25) return 'Ich bin ganz verkrümelt. Badezeit?'
-  if (e.laune < 25) return 'Mir ist langweilig. Spielst du mit mir?'
+function wunsch(e, t = T.de) {
+  if (e.schlaeft) return t.traeumt(e.name)
+  if (e.satt < 25) return t.hunger
+  if (e.energie < 20) return t.muede
+  if (e.sauber < 25) return t.dreckig
+  if (e.laune < 25) return t.langweilig
   return null
 }
 
@@ -71,6 +73,9 @@ function Balken({ label, wert, ic }) {
 }
 
 export default function Tamagotchi() {
+  const [sprache, setSprache] = useState(spracheImBrowser)
+  const t = T[sprache] || T.de
+  const [tag, setTag] = useState(() => aufHeute(liesSicher(TAG_KEY, null), wienDatum()))
   const [e, setE] = useState(() => {
     const alt = lies(KEY, null)
     return alt ? altern(alt) : null
@@ -85,6 +90,24 @@ export default function Tamagotchi() {
   useEffect(() => {
     if (e) schreib(KEY, e)
   }, [e])
+
+  useEffect(() => {
+    schreibSicher(TAG_KEY, tag)
+  }, [tag])
+
+  // Tageswunsch: Aktion zählen (Datum jedes Mal neu, falls über Mitternacht gespielt wird)
+  const tagRef = useRef(tag)
+  function zaehl(aktion) {
+    const r = zaehle(tagRef.current, aktion, wienDatum())
+    tagRef.current = r.zustand
+    setTag(r.zustand)
+    if (r.neuErfuellt) {
+      setTimeout(() => {
+        klang.tada()
+        sag(t.wunschJubel, 3200)
+      }, 900)
+    }
+  }
 
   // Zeit läuft auch während des Spielens
   useEffect(() => {
@@ -121,7 +144,7 @@ export default function Tamagotchi() {
 
   if (!e) {
     return (
-      <SpielRahmen titel="Mein Eggon" untertitel="Dein eigenes Frühstücksei zum Umsorgen. Es merkt sich alles – auch offline.">
+      <TagRahmen titel={t.titelStart} untertitel={t.unterStart} sprache={sprache} setSprache={setSprache}>
         <form
           className="tama-start"
           onSubmit={(ev) => {
@@ -132,35 +155,52 @@ export default function Tamagotchi() {
           }}
         >
           <Eggon size={130} mood="staunt" />
-          <label htmlFor="tama-name">Wie soll dein Ei heißen?</label>
+          <label htmlFor="tama-name">{t.nameFrage}</label>
           <input id="tama-name" value={nameEingabe} maxLength={16} onChange={(ev) => setNameEingabe(ev.target.value)} />
-          <button type="submit" className="btn btn-primary">Ei ausbrüten</button>
+          <button type="submit" className="btn btn-primary">{t.ausbrueten}</button>
         </form>
-      </SpielRahmen>
+      </TagRahmen>
     )
   }
 
   const tage = Math.floor((Date.now() - e.geboren) / (24 * STUNDE))
-  const w = wunsch(e)
+  const w = wunsch(e, t)
   const text = blase || w
+  const heute = wienDatum()
+  const tagJetzt = aufHeute(tag, heute)
+  const tw = tagesWunsch(heute)
+  const serie = aktuelleSerie(tagJetzt.stat, heute)
+  const sprueche = t.sprueche || SPRUECHE
 
   return (
-    <SpielRahmen titel={`Mein ${e.name}`} untertitel={`${tage === 0 ? 'Heute geschlüpft' : `${tage} ${tage === 1 ? 'Tag' : 'Tage'} alt`} · ${e.futter} ${e.futter === 1 ? 'Mahlzeit' : 'Mahlzeiten'}`}>
+    <TagRahmen titel={t.titel(e.name)} untertitel={t.alter(tage, e.futter)} sprache={sprache} setSprache={setSprache}>
+      <section className={'tw-wunsch' + (tagJetzt.erfuellt ? ' erfuellt' : '')} data-testid="tageswunsch">
+        <h2>📅 {t.wunschTitel(datumAnzeige(heute, sprache))}</h2>
+        <p>{sprache === 'en' ? `“${tw.en}”` : `„${tw.de}“`}</p>
+        <p className="tw-fortschritt">
+          {tagJetzt.erfuellt
+            ? t.wunschErfuellt
+            : fortschritt(tw, tagJetzt.zaehler).map((f) => `${t.aktion[f.aktion] || ''} ${f.ist}/${f.ziel}`).join(' · ')}
+        </p>
+        {tagJetzt.erfuellt && <TeilenKnopf texte={t} text={teilText({ datum: heute, wunsch: tw, serie, sprache })} />}
+      </section>
+
       <div className={'tama-buehne' + (e.schlaeft ? ' nacht' : '')}>
         {text && <div className="tama-blase" role="status" data-testid="tama-blase">{text}</div>}
         <button
           type="button"
           className={'tama-figur' + (aktion ? ' ' + aktion : '')}
-          aria-label={`${e.name} streicheln`}
+          aria-label={t.streicheln(e.name)}
           onClick={() => {
             if (e.schlaeft) {
-              sag('Zzz … (nicht wecken!)')
+              sag(t.nichtWecken)
               return
             }
             klang.plopp()
             animiere('huepf')
             aendern((n) => ({ laune: clamp(n.laune + 3) }))
-            sag(SPRUECHE[Math.floor(Math.random() * SPRUECHE.length)])
+            sag(sprueche[Math.floor(Math.random() * sprueche.length)])
+            zaehl('streicheln')
           }}
         >
           <Eggon size={150} mood={aktion === 'mampf' ? 'hungrig' : stimmung(e)} />
@@ -169,21 +209,21 @@ export default function Tamagotchi() {
       </div>
 
       <div className="tama-werte">
-        <Balken label="Satt" ic="🍞" wert={e.satt} />
-        <Balken label="Laune" ic="😊" wert={e.laune} />
-        <Balken label="Sauber" ic="🛁" wert={e.sauber} />
-        <Balken label="Energie" ic="⚡" wert={e.energie} />
+        <Balken label={t.satt} ic="🍞" wert={e.satt} />
+        <Balken label={t.laune} ic="😊" wert={e.laune} />
+        <Balken label={t.sauber} ic="🛁" wert={e.sauber} />
+        <Balken label={t.energie} ic="⚡" wert={e.energie} />
       </div>
 
       {essenOffen && !e.schlaeft && (
-        <div className="tama-essen" role="group" aria-label="Essen auswählen">
+        <div className="tama-essen" role="group" aria-label={t.essenWahl}>
           {ESSEN.map((f) => (
             <button
               key={f.id}
               type="button"
               onClick={() => {
                 if (e.satt >= 98) {
-                  sag('Ich bin pappsatt!')
+                  sag(t.pappsatt)
                   setEssenOffen(false)
                   return
                 }
@@ -195,34 +235,36 @@ export default function Tamagotchi() {
                   sauber: clamp(n.sauber + f.sauber),
                   futter: n.futter + 1,
                 }))
-                sag(f.id === 'speck' ? 'Spegg! Leggerschmegger!' : `Mmmh, ${f.name}!`)
+                sag(f.id === 'speck' ? t.spegg : t.mmh(t.essen[f.id] || f.name))
                 setEssenOffen(false)
+                zaehl('essen:' + f.id)
               }}
             >
               <span>{f.ic}</span>
-              {f.name}
+              {t.essen[f.id] || f.name}
             </button>
           ))}
         </div>
       )}
 
       <div className="tama-aktionen">
-        <button type="button" disabled={e.schlaeft} onClick={() => setEssenOffen(!essenOffen)}>🍽️ Füttern</button>
+        <button type="button" disabled={e.schlaeft} onClick={() => setEssenOffen(!essenOffen)}>{t.fuettern}</button>
         <button
           type="button"
           disabled={e.schlaeft}
           onClick={() => {
             if (e.energie < 10) {
-              sag('Zu müde zum Spielen …')
+              sag(t.zuMuede)
               return
             }
             klang.sprung()
             animiere('huepf')
             aendern((n) => ({ laune: clamp(n.laune + 20), energie: clamp(n.energie - 12), satt: clamp(n.satt - 5) }))
-            sag('Hui! Eggstrem lustig!')
+            sag(t.hui)
+            zaehl('spielen')
           }}
         >
-          ⚽ Spielen
+          {t.spielen}
         </button>
         <button
           type="button"
@@ -231,10 +273,11 @@ export default function Tamagotchi() {
             klang.ding()
             animiere('wackel')
             aendern((n) => ({ sauber: 100, laune: clamp(n.laune - 3) }))
-            sag('Brrr, kalt! Aber blitzeblank.')
+            sag(t.brrr)
+            zaehl('baden')
           }}
         >
-          🛁 Baden
+          {t.baden}
         </button>
         <button
           type="button"
@@ -242,28 +285,39 @@ export default function Tamagotchi() {
             klang.plopp()
             aendern((n) => ({ schlaeft: !n.schlaeft }))
             setEssenOffen(false)
-            sag(e.schlaeft ? 'Guten Morgen! Zeit fürs Frühstück.' : 'Gute Nacht …')
+            sag(e.schlaeft ? t.morgen : t.nacht)
+            if (!e.schlaeft) zaehl('schlafen')
           }}
         >
-          {e.schlaeft ? '☀️ Aufwecken' : '🌙 Schlafen'}
+          {e.schlaeft ? t.aufwecken : t.schlafen}
         </button>
       </div>
 
       <p className="tama-fuss">
-        {e.name} lebt nur auf diesem Gerät. Auch wenn du weg bist, bekommt es Hunger – schau regelmäßig vorbei!{' '}
+        {t.fuss(e.name)}{' '}
         <button
           type="button"
           className="textknopf"
           onClick={() => {
-            if (window.confirm(`Wirklich neu anfangen? ${e.name} wird dann gegen ein neues Ei getauscht.`)) {
+            if (window.confirm(t.neuFrage(e.name))) {
               setE(null)
               try { window.localStorage.removeItem(KEY) } catch { /* egal */ }
             }
           }}
         >
-          Neues Ei
+          {t.neuesEi}
         </button>
       </p>
-    </SpielRahmen>
+
+      <StatistikBox
+        titel={t.statistik}
+        werte={[
+          { label: t.statTage, wert: tagJetzt.stat.erfolge },
+          { label: t.statSerie, wert: `${serie} 🔥` },
+          { label: t.statBeste, wert: tagJetzt.stat.besteSerie },
+          { label: t.statHeute, wert: tagJetzt.erfuellt ? t.ja : t.nein },
+        ]}
+      />
+    </TagRahmen>
   )
 }
